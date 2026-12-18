@@ -1,0 +1,750 @@
+{
+ "mod": "SMOO-Plus",
+ "release": "0.6.0-pre",
+ "commit": "48ec5e965c198cd593ba6d4f880a1e14d596ea29",
+ "subsdk4_sha256": "03065ed42408b9f6885569ccef6a71ae6c4f27d878834f4f3bcc9bd07cf45ed8",
+ "game": {
+  "version": "1.0.0",
+  "main_build": "3ca12dfaaf9c82da"
+ },
+ "hook_words": 1,
+ "trampoline": "2 words per hook: the target's original word copied verbatim (not relocated: Trampoline.h \"TODO: Relocate instruction\") then `B target+4` (makeB(from = backup+4, to = target+4)); backups are 8-byte entries of sTrampolinePool (0x30 entries, config/config.cmake), the first at the pool start, executed from an RX alias of the pool. `orig` of an HkTrampoline jumps there, so it runs the original word and then returns to target+4. HkReplace has no backup: its original is never re-run.",
+ "notes": "Read from the mod's pinned LibHakkun (sys @ d1822702, sys/addons) and its source at the release commit.\nWHAT IS WRITTEN: a hook (HkTrampoline/HkReplace, hk/hook/Trampoline.h, Replace.h) reads one word at its target and writes one word there - `B <mod function>` (hk/hook/InstrUtil.h writeUnconditionalBranch: imm26, the pool is in the mod's own image, so there is no far branch) - through RoModule::writeRo (hk/ro/RoModule.cpp:78, an RW alias of the game's .text). The trampoline backup is the target's original word copied verbatim (not relocated) then `B target+4`. HkTrampoline keeps the original reachable (orig); HkReplace loses it. A void replace gets no stub and writes a RET (write \"ret\").\nPATCHES: writeBranch*/writeBranchLink* write one b/bl word; hk::hook::a64::assemble<\"...\">+installAt* writes one word per instruction (\"writes\" has the words). A patch at a symbol entry calls the mod at that entry; a patch with an addend or a raw offset is mid-function and replaces an instruction the mod does not re-execute: the generator must run the mod side inside the game function and then continue with the instruction the patch replaced (it is the live word the check reads); a nop replaces it with none.\nCONDITIONAL: \"when\" is \"always\" for installs from hkMain on every boot; otherwise it names what installs it (nn::socket::Initialize is hooked from inside the GameSystem::init hook, after the game has booted; the Nvn addon installs nvnBootstrapLoader from tryInstallBootstrapHook, called at the end of hkMain). \nSYMBOLS: syms/**/*.sym as sail resolves them for game 1.0.0 (@smo:100, build 3ca12dfaaf9c82da): dynamic names, immediate offsets, `= \"mangled\"` aliases and `+ 0xN` arithmetic; R_ redirects give the base mangled symbol plus addend, or a raw main offset. A name listed twice without versions binds to the last entry (marked \"imprecise\"). An R_ alias may spell a name syms/ does not list (syms/ is not the whole dynsym): it is kept as the symbol and marked \"dynamic\". \"exports_in\" names the other modules whose export table carries the same name: the mod binds those through rtld too, and a lifted build takes them from that module.\nSELF: writes into the mod's own module (diag.cpp abort messages) are in self_writes, not sites.\nORDER: sites sorted by module (\"main\", \"sdk\"), then target (symbol+addend; raw offsets last), then kind, write and source: the file is deterministic.",
+ "sites": [
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN10BootLayoutC1ERKN2al14LayoutInitInfoE"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:786",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN10GameSystem4initEv"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:708",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/game/System/GameSystem.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN10GameSystem8drawMainEv"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:716",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/game/System/GameSystem.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN10StageScene4initERKN2al13SceneInitInfoE"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:771",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN11CoinCounter8tryStartEv"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:750",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN14GameConfigData4readERKN2al9ByamlIterE"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:744",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN14GameConfigData5writeEPN2al11ByamlWriterE"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:743",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN14PlayerFunction19initMarioModelActorEPN2al9LiveActorERKNS0_13ActorInitInfoEPKcS7_PNS0_11AudioKeeperEb"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:721",
+   "when": "always",
+   "backup": "trampoline",
+   "alias": "R_ZN14PlayerFunction19initMarioModelActor",
+   "symfile": "syms/redirects.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN16GameDataFunction11setGotShineE20GameDataHolderWriterPK9ShineInfo"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:729",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN16HakoniwaSequence12exePlayStageEv"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:720",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN16HakoniwaSequence4initERKN2al16SequenceInitInfoE"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:709",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "patch",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN16HakoniwaSequence4initERKN2al16SequenceInitInfoE",
+    "addend": 1248
+   },
+   "write": "insn:mov w2 #0x1f",
+   "words": 1,
+   "source": "src/main.cpp:785",
+   "when": "always",
+   "writes": [
+    "0x528003e2"
+   ],
+   "alias": "R_hakoniwaSetNerveCount",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "patch",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN16HakoniwaSequence4initERKN2al16SequenceInitInfoE",
+    "addend": 2176
+   },
+   "write": "bl",
+   "words": 1,
+   "source": "src/main.cpp:784",
+   "when": "always",
+   "alias": "R_hakoniwaSetNerveSetup",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN17AppearSwitchTimer4initERKN2al13ActorInitInfoEPKNS0_15IUseAudioKeeperEPNS0_15IUseStageSwitchEPNS0_10IUseCameraEPNS0_9LiveActorE"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:724",
+   "when": "always",
+   "backup": "trampoline",
+   "alias": "R_ZN17AppearSwitchTimer4init",
+   "symfile": "syms/redirects.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN18PlayerHitPointData6damageEv"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:778",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN19ProjectActorFactoryC2Ev"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/factoryPatches.cpp:42",
+   "when": "when insertCustomThingsInFactory() runs (hkMain, at boot)",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN20WorldEndBorderKeeper11exePullBackEv"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:772",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN21StageSceneStateOptionC1EPKcPN2al5SceneERKNS2_14LayoutInitInfoEP11FooterPartsP14GameDataHolderb"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:765",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN24StageSceneStatePauseMenu17exeFadeBeforeHelpEv"
+   },
+   "write": "replace",
+   "words": 1,
+   "source": "src/main.cpp:766",
+   "when": "always",
+   "backup": "none",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN24StageSceneStatePauseMenu7exeWaitEv"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:762",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN24StageSceneStatePauseMenuC1EPKcPN2al5SceneEPNS2_25SimpleLayoutAppearWaitEndEP14GameDataHolderRKNS2_13SceneInitInfoERKNS2_13ActorInitInfoERKNS2_14LayoutInitInfoEPNS2_13WindowConfirmEP16StageSceneLayoutbP31SceneAudioSystemPauseController"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:761",
+   "when": "always",
+   "backup": "trampoline",
+   "alias": "R_ZN24StageSceneStatePauseMenuC1",
+   "symfile": "syms/redirects.sym"
+  },
+  {
+   "module": "main",
+   "kind": "patch",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN24StageSceneStatePauseMenuC1EPKcPN2al5SceneEPNS2_25SimpleLayoutAppearWaitEndEP14GameDataHolderRKNS2_13SceneInitInfoERKNS2_13ActorInitInfoERKNS2_14LayoutInitInfoEPNS2_13WindowConfirmEP16StageSceneLayoutbP31SceneAudioSystemPauseController",
+    "addend": 888
+   },
+   "write": "insn:mov w2 #5",
+   "words": 1,
+   "source": "src/main.cpp:760",
+   "when": "always",
+   "writes": [
+    "0x528000a2"
+   ],
+   "alias": "R_ZN24StageSceneStatePauseMenuNrvStateCount",
+   "symfile": "syms/redirects.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN25ProjectCameraPoserFactoryC2Ev"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/factoryPatches.cpp:43",
+   "when": "when insertCustomThingsInFactory() runs (hkMain, at boot)",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN28PlayerJointControlGroundPose6updateEffffb"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:769",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN2al11isFloorCodeERKNS_8TriangleEPKc"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:798",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN2al13isInDeathAreaEPKNS_9LiveActorE"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:777",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN2al15ExecuteDirector4initERKNS_21ExecuteSystemInitInfoE"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:711",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN2al17WindowConfirmWait6tryEndEv"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:747",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN2al17initActorInitInfoEPNS_13ActorInitInfoEPKNS_5SceneEPKNS_13PlacementInfoEPKNS_14LayoutInitInfoEPKNS_12ActorFactoryEPNS_12SceneMsgCtrlEPNS_18GameDataHolderBaseE"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:713",
+   "when": "always",
+   "backup": "trampoline",
+   "alias": "R_ZN2al17initActorInitInfo",
+   "symfile": "syms/redirects.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN2al19listenStageSwitchOnEPNS_15IUseStageSwitchEPKcRKNS_11FunctorBaseE"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:789",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN2al22initPlacementObjectMapEPNS_5SceneERKNS_13ActorInitInfoEPKc"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:726",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN2al31createPlacementActorFromFactoryERKNS_13ActorInitInfoEPKNS_13PlacementInfoE"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:740",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN2rs16isHoldAmiiboModeEPKN2al18IUseSceneObjHolderE"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:733",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN2rs19isTriggerAmiiboModeEPKN2al18IUseSceneObjHolderE"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:734",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN2rs21isTriggerSnapShotModeEPKN2al18IUseSceneObjHolderE"
+   },
+   "write": "replace",
+   "words": 1,
+   "source": "src/main.cpp:737",
+   "when": "always",
+   "backup": "none",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN2rs21requestShowHtmlViewerEPKN2al18IUseSceneObjHolderE"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:723",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "patch",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN4sead6system5PrintEPKcz"
+   },
+   "write": "b",
+   "words": 1,
+   "source": "src/main.cpp:717",
+   "when": "always",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN5Shine14makeActorAliveEv"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:780",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN5Shine18initAfterPlacementEv"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:730",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "patch",
+   "target": {
+    "module": "main",
+    "symbol": "_ZN8DoorCity4initERKN2al13ActorInitInfoE",
+    "addend": 64
+   },
+   "write": "bl",
+   "words": 1,
+   "source": "src/main.cpp:790",
+   "when": "always",
+   "alias": "R_metroCostumeDoor",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZNK7HackCap20isEnableRescuePlayerEv"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:779",
+   "when": "always",
+   "backup": "trampoline",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "hook",
+   "target": {
+    "module": "main",
+    "symbol": "_ZNK9MapLayout22isEnableCheckpointWarpEv"
+   },
+   "write": "replace",
+   "words": 1,
+   "source": "src/main.cpp:776",
+   "when": "always",
+   "backup": "none",
+   "symfile": "syms/main.sym"
+  },
+  {
+   "module": "main",
+   "kind": "patch",
+   "target": {
+    "module": "main",
+    "offset": 2148956
+   },
+   "write": "bl",
+   "words": 1,
+   "source": "src/main.cpp:754",
+   "when": "always"
+  },
+  {
+   "module": "main",
+   "kind": "patch",
+   "target": {
+    "module": "main",
+    "offset": 2149196
+   },
+   "write": "bl",
+   "words": 1,
+   "source": "src/main.cpp:753",
+   "when": "always"
+  },
+  {
+   "module": "main",
+   "kind": "patch",
+   "target": {
+    "module": "main",
+    "offset": 2150740
+   },
+   "write": "bl",
+   "words": 1,
+   "source": "src/main.cpp:756",
+   "when": "always"
+  },
+  {
+   "module": "main",
+   "kind": "patch",
+   "target": {
+    "module": "main",
+    "offset": 2150752
+   },
+   "write": "bl",
+   "words": 1,
+   "source": "src/main.cpp:755",
+   "when": "always"
+  },
+  {
+   "module": "main",
+   "kind": "patch",
+   "target": {
+    "module": "main",
+    "offset": 2958604
+   },
+   "write": "insn:nop",
+   "words": 1,
+   "source": "src/main.cpp:794",
+   "when": "always",
+   "writes": [
+    "0xd503201f"
+   ]
+  },
+  {
+   "module": "main",
+   "kind": "patch",
+   "target": {
+    "module": "main",
+    "offset": 4482008
+   },
+   "write": "bl",
+   "words": 1,
+   "source": "src/main.cpp:770",
+   "when": "always",
+   "alias": "R_hackCapTQGSV",
+   "symfile": "syms/redirects.sym"
+  },
+  {
+   "module": "main",
+   "kind": "patch",
+   "target": {
+    "module": "main",
+    "offset": 5093684
+   },
+   "write": "insn:nop",
+   "words": 1,
+   "source": "src/main.cpp:793",
+   "when": "always",
+   "writes": [
+    "0xd503201f"
+   ]
+  },
+  {
+   "module": "sdk",
+   "kind": "hook",
+   "target": {
+    "module": "sdk",
+    "symbol": "_ZN2nn6socket10InitializeEPvmmi"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "src/main.cpp:102",
+   "when": "when the gameSystemInit hook runs (installed inside its replacement, not at boot)",
+   "backup": "trampoline",
+   "symfile": "syms/nn/socket.sym"
+  },
+  {
+   "module": "sdk",
+   "kind": "hook",
+   "target": {
+    "module": "sdk",
+    "symbol": "nvnBootstrapLoader"
+   },
+   "write": "trampoline",
+   "words": 1,
+   "source": "sys/addons/Nvn/src/hk/gfx/NvnBootstrapOverride.cpp:144",
+   "when": "always; installed by tryInstallBootstrapHook() in sys/addons/Nvn/src/hk/gfx/NvnBootstrapOverride.cpp:142",
+   "backup": "trampoline",
+   "symfile": "syms/nvn.sym"
+  }
+ ],
+ "self_writes": [
+  {
+   "source": "sys/hakkun/src/hk/diag/diag.cpp:38",
+   "write": "rodata",
+   "note": "diag.cpp setAbortMsg: the mod's own dynsym and strtab (getSelfModule), used by BreakWithMessage for the crash report"
+  },
+  {
+   "source": "sys/hakkun/src/hk/diag/diag.cpp:39",
+   "write": "rodata",
+   "note": "diag.cpp setAbortMsg: the mod's own dynsym and strtab (getSelfModule), used by BreakWithMessage for the crash report"
+  }
+ ],
+ "unresolved": [],
+ "report": {}
+}
