@@ -6,7 +6,7 @@
 
 Native PlayStation 5 static recompilation of **Super Mario Odyssey (v1.0.0)** built on [`super-odyssey-pc-recomp`](https://github.com/Simon3Sarkis/super-odyssey-pc-recomp) and [`ps5-kit-v1`](https://github.com/Cloudiny/dkb-ps5-recomp) (RADV `libvulkan_radeon.ps5.a`, `ps5-native-tool`, direct-memory demand paging, and native DualSense + 6-axis IMU).
 
-> **Legal Notice:** This repository contains **zero** Nintendo copyrighted assets, binaries, keys, lifted game code, or precompiled shaders. You must supply your own legally dumped Super Mario Odyssey v1.0.0 (`main` build ID `3ca12dfaaf9c82da`) and Switch keys (`prod.keys`) to lift, pack shaders, and build `eboot.bin`.
+> **Legal Notice:** This repository contains **zero** Nintendo copyrighted assets, binaries, keys, lifted game code, or precompiled shaders. You must supply your own legally dumped Super Mario Odyssey v1.0.0 (`main` build ID `3ca12dfaaf9c82da`) as a decrypted `.nup` (no keys needed) or `.nsp`/`.nsz`/`.xci`/`.xcz` (with your own `prod.keys`).
 
 ---
 
@@ -68,34 +68,47 @@ python3 ps5/ps5_bench.py --set-env ODYSSEY_PS5_RES=2160 ODYSSEY_PS5_HZ=60 ODYSSE
 
 ---
 
-## Building & Deploying (WSL2 / Linux -> PS5)
+## Building & Deploying (Single Command — Linux / WSL2 -> PS5)
 
 ### Prerequisites
-- `ps5-kit` installed at `~/ps5-kit` (`clang`, `ld.lld`, `ps5-native-tool`, `libvulkan_radeon.ps5.a`, `libzstd.a`, `libSce*` stubs)
-- Vulkan / SPIR-V / VMA / FFmpeg / Zstd headers (`PS5_HEADERS_ROOT`)
-- Python 3 with `capstone`, `zstandard`, `Pillow`; `glslangValidator` for offline shader packing
-- Your legally dumped Super Mario Odyssey v1.0.0 extracted to `~/smo/extracted/{exefs/, romfs.bin}`
+- [`ps5-kit`](https://github.com/Cloudiny/dkb-ps5-recomp) extracted at `~/ps5-kit` (or pass `--kit /path/to/ps5-kit`)
+- `python3`, a host C compiler (`clang` or `gcc`), and `glslangValidator` (`sudo apt install clang glslang-tools python3-venv`)
+- Your legally dumped **Super Mario Odyssey v1.0.0** as:
+  - a decrypted **`.nup`** file (**no `prod.keys` needed**), OR
+  - a Switch **`.nsp` / `.nsz` / `.xci` / `.xcz`** file (+ your `prod.keys`), OR
+  - an already-extracted folder (`exefs/` + `romfs.bin` or `romfs/`)
 
-### Build Pipeline
+Everything else — Vulkan/SPIR-V/VMA/zstd headers, minimal PS5 FFmpeg 7.1.1, Python virtualenv (`requirements.txt`), Switch package unpacker, NSO lifting, offline SPIR-V shader packing + `.idx` indexing, cross-compilation, FSELF signing, and PS5 folder staging — is handled automatically by **`build.py`**.
+
+### One-Command Build
 ```bash
-# 1. Lift v1.0.0 NSOs (main, subsdk0, sdk) at PS5 64 GiB base -> generated-ps5/
-python3 -u ps5/build_odyssey_ps5.py --stage lift --exefs ~/smo/extracted/exefs
+# Check prerequisites first (optional)
+python3 build.py --check
 
-# 2. Build offline SPIR-V shader pack + fast .idx sidecar -> ~/smo/cache/shaders.pack(.idx)
-python3 -u ps5/build_shader_pack.py --game-dir ~/smo
+# Option A: Build directly from a .nup file (NO prod.keys required!)
+python3 build.py /path/to/SuperMarioOdyssey.nup
 
-# 2b. Cross-compile minimal PS5 FFmpeg 7.1.1 (MP4/H.264/AAC/swscale) -> build/ps5/ffmpeg/install
-python3 -u ps5/build_ffmpeg_ps5.py
+# Option B: Build directly from a Switch .nsp / .nsz / .xci / .xcz
+python3 build.py /path/to/SuperMarioOdyssey.nsp --keys /path/to/prod.keys
 
-# 3. Cross-compile runtime (-O3 hot paths), lifted game chunks, link, FSELF-sign, and package
-python3 -u ps5/build_odyssey_ps5.py --stage runtime
-python3 -u ps5/build_odyssey_ps5.py --stage game --game-jobs 8
-python3 -u ps5/build_odyssey_ps5.py --stage link
-python3 -u ps5/build_odyssey_ps5.py --stage package --model base
-
-# 4. Deploy package + game data + shader pack to PS5 (via PS5Upload MCP)
-python3 -u ps5/deploy_ps5.py --upload-file out/PPSA99202/eboot.bin /data/homebrew/PPSA99202/eboot.bin
+# Option C: Build from an already-extracted folder
+python3 build.py /path/to/extracted
 ```
+
+**Useful presets & flags:**
+```bash
+python3 build.py game.nup --profile 1440p120    # 1440p @ 120 Hz VRR preset for Base PS5
+python3 build.py game.nup --model pro           # PS5 Pro build (4K @ 120 Hz VRR)
+python3 build.py game.nup --game-opt hot-O2     # -O2 on hot lifted game chunks
+python3 build.py game.nup --deploy 10.0.0.20    # Auto-upload to PS5 via PS5Upload MCP
+```
+
+### Installing on PS5
+When `build.py` finishes, copy the two generated folders in `out/` to your PS5:
+1. `out/PPSA99202/` -> `/data/homebrew/PPSA99202/`
+2. `out/odyssey-ps5/` -> `/data/odyssey-ps5/`
+
+Launch **Super Mario Odyssey PS5** from your PS5 homebrew launcher!
 
 ### Live Telemetry & Benchmarking
 ```bash

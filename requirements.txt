@@ -1,0 +1,4 @@
+capstone>=5.0
+unicorn>=2.0
+lz4>=4.0
+zstandard>=0.22
